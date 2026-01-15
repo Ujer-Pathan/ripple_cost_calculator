@@ -1,0 +1,26 @@
+{% extends "core/base.html" %}
+{% block content %}
+<div style="max-width:600px;margin:4rem auto;padding:4rem;background:linear-gradient(135deg,#fef2f2,#fee2e2);border-radius:24px;box-shadow:0 25px 50px rgba(239,68,68,0.15);text-align:center;">
+    <div style="font-size:6rem;color:#ef4444;">⚠️</div>
+    <h1 style="color:#dc2626;font-size:2.5rem;margin:2rem 0 1rem;">Reset All Data?</h1>
+    <p style="color:#991b1b;font-size:1.2rem;margin-bottom:3rem;">This will permanently delete ALL your activity logs, scores, and rankings.</p>
+    
+    <div style="background:white;padding:2.5rem;border-radius:20px;margin:2rem 0;box-shadow:0 10px 30px rgba(0,0,0,0.1);">
+        <h3 style="color:#374151;">🗑️ What gets deleted:</h3>
+        <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:1rem;margin-top:1.5rem;text-align:left;">
+            <div><span style="color:#10b981;font-size:1.3rem;">📊</span> All ripple calculations</div>
+            <div><span style="color:#10b981;font-size:1.3rem;">🏆</span> Benchmark rankings</div>
+            <div><span style="color:#10b981;font-size:1.3rem;">🌊</span> Simulator actions</div>
+            <div><span style="color:#10b981;font-size:1.3rem;">📈</span> Progress data</div>
+        </div>
+    </div>
+    
+    <div style="display:flex;justify-content:center;gap:2rem;flex-wrap:wrap;">
+        <form method="post" style="display:inline;">
+            {% csrf_token %}
+            <button type="submit" style="background:linear-gradient(135deg,#ef4444,#dc2626);color:white;padding:16px 48px;border:none;border-radius:16px;font-weight:bold;font-size:1.2rem;cursor:pointer;box-shadow:0 10px 25px rgba(239,68,68,0.3);">🗑️ YES, Reset Everything</button>
+        </form>
+        <a href="{% url 'ripple_results' %}" style="background:linear-gradient(135deg,#10b981,#059669);color:white;padding:16px 48px;border-radius:16px;text-decoration:none;font-weight:bold;font-size:1.2rem;box-shadow:0 10px 25px rgba(16,185,129,0.3);">❌ Cancel</a>
+    </div>
+</div>
+{% endblock %}

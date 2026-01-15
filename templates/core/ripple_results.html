@@ -1,24 +1,65 @@
 {% extends "core/base.html" %}
 {% block content %}
-<h2>Ripple Results (per year)</h2>
-
-<div class="cards">
-    <div class="card">
-        <h3>Plastic Ripple Cost</h3>
-        <p>₹ {{ total_plastic_cost }}</p>
+<div style="max-width:1200px;margin:2rem auto;padding:2rem;">
+    <h1 style="text-align:center;color:#1f2937;font-size:2.5rem;margin-bottom:3rem;">🌊 Ripple Results (Year)</h1>
+    
+    <!-- COST CARDS -->
+    <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(320px,1fr));gap:2rem;margin:2rem 0;">
+        <div style="background:linear-gradient(135deg,#10b98133,#05966944);padding:2.5rem;border-radius:24px;text-align:center;box-shadow:0 20px 40px rgba(16,185,129,0.2);">
+            <div style="font-size:3.5rem;color:#059669;">🛍️</div>
+            <h3 style="color:#065f46;font-size:1.3rem;margin:1rem 0;">Plastic Ripple Cost</h3>
+            <div style="font-size:3rem;font-weight:bold;color:#059669;">₹{{ plastic_cost|floatformat:0 }}</div>
+        </div>
+        
+        <div style="background:linear-gradient(135deg,#8b5cf633,#7c3aed44);padding:2.5rem;border-radius:24px;text-align:center;box-shadow:0 20px 40px rgba(139,92,246,0.2);">
+            <div style="font-size:3.5rem;color:#7c3aed;">👗</div>
+            <h3 style="color:#6d28d9;font-size:1.3rem;margin:1rem 0;">Fashion Ripple Cost</h3>
+            <div style="font-size:3rem;font-weight:bold;color:#7c3aed;">₹{{ fashion_cost|floatformat:0 }}</div>
+        </div>
+        
+        <div style="background:linear-gradient(135deg,#f59e0b33,#d9770644);padding:2.5rem;border-radius:24px;text-align:center;box-shadow:0 20px 40px rgba(245,158,11,0.2);">
+            <div style="font-size:3.5rem;color:#d97706;">🚗</div>
+            <h3 style="color:#b45309;font-size:1.3rem;margin:1rem 0;">Transport Ripple Cost</h3>
+            <div style="font-size:3rem;font-weight:bold;color:#d97706;">₹{{ transport_cost|floatformat:0 }}</div>
+        </div>
     </div>
-    <div class="card">
-        <h3>Fashion Ripple Cost</h3>
-        <p>₹ {{ total_fashion_cost }}</p>
+    
+    <!-- TOTAL -->
+    <div style="background:linear-gradient(135deg,#3b82f640,#1d4ed844);padding:3rem;border-radius:24px;text-align:center;margin:3rem 0;">
+        <h2 style="color:#1e40af;font-size:2.5rem;margin-bottom:1rem;">💰 Total Ripple Cost</h2>
+        <div style="font-size:4rem;font-weight:bold;color:#1d4ed8;">₹{{ total_cost|floatformat:0 }}</div>
     </div>
-    <div class="card">
-        <h3>Transport Ripple Cost</h3>
-        <p>₹ {{ total_transport_cost }}</p>
+    
+    <!-- IMPACT -->
+    <div style="background:linear-gradient(135deg,#ecfdf544,#bbf7d044);padding:3rem 2rem;border-radius:24px;margin:3rem 0;">
+        <h2 style="text-align:center;color:#166534;font-size:2.5rem;">✅ Environmental Impact Saved:</h2>
+        <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:2rem;margin:3rem 0;">
+            <div style="background:white;padding:2.5rem;border-radius:20px;text-align:center;box-shadow:0 20px 40px rgba(0,0,0,0.1);">
+                <div style="font-size:5rem;color:#16a34a;">🌳</div>
+                <h3 style="color:#166534;">{{ impact_equivalents.trees_saved }} Trees</h3>
+                <p style="color:#6b7280;font-size:1.1rem;">CO₂ absorption equivalent</p>
+            </div>
+            <div style="background:white;padding:2.5rem;border-radius:20px;text-align:center;box-shadow:0 20px 40px rgba(0,0,0,0.1);">
+                <div style="font-size:5rem;color:#0ea5e9;">💧</div>
+                <h3 style="color:#0c4a6e;">{{ impact_equivalents.water_saved }}L Water</h3>
+                <p style="color:#6b7280;font-size:1.1rem;">Clean water saved</p>
+            </div>
+            <div style="background:white;padding:2.5rem;border-radius:20px;text-align:center;box-shadow:0 20px 40px rgba(0,0,0,0.1);">
+                <div style="font-size:5rem;color:#eab308;">⚡</div>
+                <h3 style="color:#a16207;">{{ impact_equivalents.energy_saved }} kWh</h3>
+                <p style="color:#6b7280;font-size:1.1rem;">Clean energy saved</p>
+            </div>
+            <div style="background:white;padding:2.5rem;border-radius:20px;text-align:center;box-shadow:0 20px 40px rgba(0,0,0,0.1);">
+                <div style="font-size:5rem;color:#6b7280;">♻️</div>
+                <h3 style="color:#4b5563;">{{ impact_equivalents.waste_reduced }} kg</h3>
+                <p style="color:#6b7280;font-size:1.1rem;">Waste avoided</p>
+            </div>
+        </div>
+    </div>
+    
+    <div style="text-align:center;">
+       
+        <a href="{% url 'reset_data' %}" style="background:#ef4444;color:white;padding:16px 48px;border-radius:16px;text-decoration:none;font-weight:bold;font-size:1.2rem;margin-left:1rem;">🗑️ Reset Data</a>
     </div>
 </div>
-
-<h2>5-Year Total Ripple Cost</h2>
-<p class="big-number">₹ {{ total_cost_5y }}</p>
-
-<canvas id="resultsChart" width="400" height="200"></canvas>
 {% endblock %}

@@ -3,6 +3,10 @@
 # Create your models here.
 from django.conf import settings
 from django.db import models
+from django.contrib.auth.models import User
+
+from django.db.models import F
+from datetime import date, timedelta
 
 class LocationCity(models.Model):
     name = models.CharField(max_length=100)
@@ -58,3 +62,24 @@ class SustainabilityScore(models.Model):
     fashion_score = models.FloatField(default=50)
     transport_score = models.FloatField(default=50)
     overall_score = models.FloatField(default=50)
+
+
+
+
+# Your existing models first (HouseholdProfile, ActivityLog, etc.)
+# ... keep them exactly as they were ...
+class UserStats(models.Model):
+    user = models.OneToOneField(User, on_delete=models.CASCADE)
+    points = models.IntegerField(default=0)
+    badge_level = models.CharField(max_length=20, default="Bronze")
+    streak_days = models.IntegerField(default=0)
+    last_activity = models.DateField(null=True, blank=True)
+    
+    def get_rank(self):
+        higher_users = UserStats.objects.filter(points__gt=self.points).count()
+        return higher_users + 1
+    
+    def __str__(self):
+        return f"{self.user.username} ({self.points} pts)"
+# Create test users with points
+users = User.objects.exclude(username__in=['dnyan'])[:5]  # Other users

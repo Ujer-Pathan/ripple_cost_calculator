@@ -1,0 +1,331 @@
+{% extends "core/base.html" %}
+{% block content %}
+<!DOCTYPE html>
+<html>
+<head>
+    <title>🌊 Ripple Cycle Simulator</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body { 
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 50%, #f093fb 100%); 
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            overflow: hidden; color: white;
+        }
+        
+        #gameCanvas { display: block; width: 100vw; height: 100vh; cursor: pointer; }
+        
+        /* MASSIVE TOP HUD */
+        .hud-top {
+            position: fixed; top: 0; left: 0; right: 0; 
+            background: rgba(255,255,255,0.1); backdrop-filter: blur(30px);
+            padding: 30px 60px; display: flex; justify-content: center; gap: 80px;
+            z-index: 100; border-bottom: 2px solid rgba(255,255,255,0.3);
+            box-shadow: 0 10px 50px rgba(0,0,0,0.3);
+        }
+        
+        .stat-box {
+            text-align: center; padding: 30px 25px; background: rgba(255,255,255,0.15);
+            border-radius: 25px; backdrop-filter: blur(20px); min-width: 180px;
+            border: 2px solid rgba(255,255,255,0.25); transition: all 0.4s;
+            box-shadow: 0 15px 35px rgba(0,0,0,0.2);
+        }
+        
+        .stat-box:hover { 
+            transform: translateY(-10px) scale(1.05); 
+            box-shadow: 0 30px 60px rgba(0,0,0,0.4); 
+        }
+        
+        .stat-emoji { font-size: 48px; display: block; margin-bottom: 15px; filter: drop-shadow(0 5px 10px rgba(0,0,0,0.3)); }
+        .stat-value { font-size: 36px; font-weight: 900; margin-bottom: 8px; text-shadow: 0 0 20px currentColor; }
+        .stat-label { font-size: 14px; opacity: 0.9; text-transform: uppercase; letter-spacing: 2px; font-weight: 600; }
+        
+        /* DYNAMIC COLORS */
+        .good .stat-value { color: #00f5d4; }
+        .warning .stat-value { color: #ffd700; }
+        .danger .stat-value { color: #ff6b6b; animation: pulse 1s infinite; }
+        
+        /* GIANT CENTER BUTTONS */
+        .action-panel {
+            position: fixed; top: 50%; left: 50%; transform: translate(-50%, -50%);
+            display: flex; flex-direction: column; gap: 35px; z-index: 100;
+        }
+        
+        .action-btn {
+            width: 380px; height: 110px; border: none; border-radius: 30px;
+            font-size: 28px; font-weight: 900; cursor: pointer;
+            display: flex; align-items: center; justify-content: center; gap: 25px;
+            transition: all 0.5s cubic-bezier(0.34, 1.56, 0.64, 1); 
+            position: relative; overflow: hidden; text-transform: uppercase;
+            letter-spacing: 2px; box-shadow: 0 25px 50px rgba(0,0,0,0.4);
+            border: 3px solid rgba(255,255,255,0.3);
+        }
+        
+        .bad-btn { 
+            background: linear-gradient(135deg, #ff6b6b 0%, #ee5a52 50%, #c44569 100%); 
+            color: white; box-shadow: 0 25px 60px rgba(255,107,107,0.6);
+            text-shadow: 0 2px 10px rgba(0,0,0,0.5);
+        }
+        .bad-btn:hover { 
+            transform: translateY(-15px) scale(1.08); 
+            box-shadow: 0 40px 80px rgba(255,107,107,0.8); 
+        }
+        .bad-btn:active { transform: translateY(-8px) scale(1.04); }
+        
+        .good-btn { 
+            background: linear-gradient(135deg, #00f5d4 0%, #00d4aa 50%, #00b894 100%); 
+            color: #1a1a2e; box-shadow: 0 25px 60px rgba(0,245,212,0.6);
+            text-shadow: 0 2px 5px rgba(255,255,255,0.5);
+        }
+        .good-btn:hover { 
+            transform: translateY(-15px) scale(1.08); 
+            box-shadow: 0 40px 80px rgba(0,245,212,0.8); 
+        }
+        .good-btn:active { transform: translateY(-8px) scale(1.04); }
+        
+        /* TRENDY CYCLE BOTTOM */
+        .cycle-panel {
+            position: fixed; bottom: 50px; left: 50%; transform: translateX(-50%);
+            background: rgba(255,255,255,0.1); backdrop-filter: blur(30px);
+            padding: 35px 60px; border-radius: 35px; z-index: 100;
+            border: 2px solid rgba(255,255,255,0.25); min-width: 750px;
+            box-shadow: 0 30px 70px rgba(0,0,0,0.4);
+        }
+        
+        .cycle-title { 
+            font-size: 28px; font-weight: 900; margin-bottom: 25px;
+            background: linear-gradient(135deg, #a8e6cf, #ffd93d, #ff6b6b); 
+            -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+            background-clip: text; text-shadow: none;
+        }
+        
+        .cycle-chain {
+            display: flex; justify-content: center; gap: 45px; align-items: center;
+        }
+        
+        .cycle-step {
+            width: 80px; height: 80px; border-radius: 50%; 
+            border: 4px solid rgba(255,255,255,0.4); display: flex;
+            align-items: center; justify-content: center; font-size: 32px;
+            transition: all 0.6s cubic-bezier(0.4,0,0.2,1); position: relative;
+            backdrop-filter: blur(10px); box-shadow: 0 10px 30px rgba(0,0,0,0.3);
+        }
+        
+        .cycle-step::after {
+            content: '➤'; position: absolute; right: -60px; top: 50%;
+            transform: translateY(-50%); font-size: 24px; opacity: 0.7; font-weight: bold;
+        }
+        .cycle-step:last-child::after { display: none; }
+        
+        .cycle-active { 
+            background: linear-gradient(135deg, #ffd93d, #f39c12); 
+            border-color: #ffd93d; transform: scale(1.4) rotate(10deg); 
+            box-shadow: 0 0 40px #ffd93d, inset 0 0 20px rgba(255,255,255,0.3);
+            animation: glow 2s infinite;
+        }
+        .cycle-danger { 
+            background: linear-gradient(135deg, #ff6b6b, #ee5a52); 
+            border-color: #ff6b6b; transform: scale(1.2); 
+            box-shadow: 0 0 30px #ff6b6b, inset 0 0 20px rgba(255,255,255,0.2);
+            animation: dangerShake 0.8s infinite;
+        }
+        
+        @keyframes glow { 0%, 100% { box-shadow: 0 0 40px #ffd93d; } 50% { box-shadow: 0 0 60px #ffd93d; } }
+        @keyframes dangerShake { 0%, 100% { transform: scale(1.2) rotate(0deg); } 25% { transform: scale(1.25) rotate(2deg); } 75% { transform: scale(1.25) rotate(-2deg); } }
+        @keyframes pulse { 0%, 100% { opacity: 1; transform: scale(1); } 50% { opacity: 0.8; transform: scale(1.05); } }
+    </style>
+</head>
+<body>
+    <canvas id="gameCanvas"></canvas>
+    
+    <!-- GIANT 4-STAT HUD -->
+    <div class="hud-top">
+        <div class="stat-box">
+            <span class="stat-emoji">🛍️</span>
+            <div class="stat-value" id="plasticCount">0</div>
+            <div class="stat-label">Plastic Used</div>
+        </div>
+        <div class="stat-box good">
+            <span class="stat-emoji">🐟</span>
+            <div class="stat-value" id="fishCount">100%</div>
+            <div class="stat-label">Fish Population</div>
+        </div>
+        <div class="stat-box">
+            <span class="stat-emoji">💰</span>
+            <div class="stat-value" id="priceCount">₹50/kg</div>
+            <div class="stat-label">Fish Price</div>
+        </div>
+        <div class="stat-box good">
+            <span class="stat-emoji">🌊</span>
+            <div class="stat-value" id="healthCount">100%</div>
+            <div class="stat-label">Ocean Health</div>
+        </div>
+    </div>
+    
+    <!-- ENORMOUS CENTER BUTTONS -->
+    <div class="action-panel">
+        <button class="action-btn bad-btn" onclick="game.usePlastic()">
+            🛍️ Use Plastic Bag
+        </button>
+        <button class="action-btn good-btn" onclick="game.walkInstead()">
+            🚶 Walk Instead of Car
+        </button>
+        <button class="action-btn good-btn" onclick="game.recover()">
+            ✅ Skip Plastic
+        </button>
+    </div>
+    
+    <!-- SPECTACULAR CYCLE CHAIN -->
+    <div class="cycle-panel">
+        <div class="cycle-title" id="cycleText">Watch the complete ecosystem destruction cycle!</div>
+        <div class="cycle-chain">
+            <div class="cycle-step" data-step="0">🛍️</div>
+            <div class="cycle-step" data-step="1">🚿</div>
+            <div class="cycle-step" data-step="2">🐟</div>
+            <div class="cycle-step" data-step="3">💀</div>
+            <div class="cycle-step" data-step="4">📈</div>
+            <div class="cycle-step" data-step="5">🌊</div>
+        </div>
+    </div>
+
+    <script>
+        class RippleCycle {
+            constructor() {
+                this.canvas = document.getElementById('gameCanvas');
+                this.ctx = this.canvas.getContext('2d');
+                this.w = this.canvas.width = window.innerWidth;
+                this.h = this.canvas.height = window.innerHeight;
+                
+                this.plasticUsed = 0;
+                this.fishPop = 100;
+                this.fishPrice = 50;
+                this.oceanHealth = 100;
+                this.cycleStep = 0;
+                this.time = 0;
+                this.particles = [];
+                
+                window.addEventListener('resize', () => this.resize());
+                this.animate();
+            }
+            
+            resize() {
+                this.w = this.canvas.width = window.innerWidth;
+                this.h = this.canvas.height = window.innerHeight;
+            }
+            
+            usePlastic() {
+                this.plasticUsed++;
+                update('plasticCount', this.plasticUsed);
+                
+                // Massive ripple explosion
+                for(let i = 0; i < 25; i++) {
+                    this.particles.push({
+                        x: this.w * 0.5, y: this.h * 0.5,
+                        vx: (Math.random() - 0.5) * 15, vy: (Math.random() - 0.5) * 15,
+                        life: 120, maxLife: 120, size: 8
+                    });
+                }
+                
+                this.cycleStep = Math.min(5, this.cycleStep + 1);
+                this.updateCycle();
+                
+                this.fishPop = Math.max(20, this.fishPop - 12);
+                this.oceanHealth = Math.max(10, this.oceanHealth - 10);
+                this.fishPrice = Math.min(400, this.fishPrice * 1.25);
+            }
+            
+            walkInstead() {
+                this.fishPop = Math.min(100, this.fishPop + 15);
+                this.oceanHealth = Math.min(100, this.oceanHealth + 12);
+                this.fishPrice = Math.max(25, this.fishPrice * 0.75);
+                this.cycleStep = Math.max(0, this.cycleStep - 2);
+                this.updateCycle();
+                
+                // Green recovery particles
+                for(let i = 0; i < 20; i++) {
+                    this.particles.push({
+                        x: this.w * 0.5, y: this.h * 0.5,
+                        vx: (Math.random() - 0.5) * 8, vy: (Math.random() - 0.5) * 8,
+                        life: 100, maxLife: 100, size: 6, color: '#00f5d4'
+                    });
+                }
+            }
+            
+            recover() {
+                this.fishPop = Math.min(100, this.fishPop + 8);
+                this.oceanHealth = Math.min(100, this.oceanHealth + 8);
+                this.fishPrice = Math.max(30, this.fishPrice * 0.9);
+                this.cycleStep = Math.max(0, this.cycleStep - 1);
+                this.updateCycle();
+            }
+            
+            updateCycle() {
+                document.querySelectorAll('.cycle-step').forEach((step, i) => {
+                    if(i <= this.cycleStep) {
+                        step.className = i === this.cycleStep ? 
+                            'cycle-step cycle-active' : 'cycle-step cycle-danger';
+                    } else {
+                        step.className = 'cycle-step';
+                    }
+                });
+                
+                // Dynamic stat colors
+                const fishBox = document.querySelector('#fishCount').closest('.stat-box');
+                const healthBox = document.querySelector('#healthCount').closest('.stat-box');
+                const priceBox = document.querySelector('#priceCount').closest('.stat-box');
+                
+                fishBox.className = this.fishPop > 60 ? 'stat-box good' : 'stat-box danger';
+                healthBox.className = this.oceanHealth > 60 ? 'stat-box good' : 'stat-box danger';
+                priceBox.className = this.fishPrice < 100 ? 'stat-box good' : 'stat-box warning';
+                
+                update('fishCount', Math.round(this.fishPop)+'%');
+                update('priceCount', '₹'+Math.round(this.fishPrice)+'/kg');
+                update('healthCount', Math.round(this.oceanHealth)+'%');
+            }
+            
+            animate() {
+                this.time++;
+                
+                this.ctx.fillStyle = 'rgba(102,126,234,0.12)';
+                this.ctx.fillRect(0, 0, this.w, this.h);
+                
+                // SPECTACULAR particle effects
+                for(let i = this.particles.length - 1; i >= 0; i--) {
+                    let p = this.particles[i];
+                    p.x += p.vx; p.y += p.vy;
+                    p.life--; p.vx *= 0.97; p.vy *= 0.97;
+                    p.size += 0.5;
+                    
+                    let alpha = p.life / p.maxLife;
+                    this.ctx.save();
+                    this.ctx.shadowBlur = 30;
+                    this.ctx.shadowColor = p.color || `hsl(${this.cycleStep * 60}, 90%, 60%)`;
+                    this.ctx.fillStyle = `hsla(${this.cycleStep * 60}, 90%, 60%, ${alpha})`;
+                    this.ctx.beginPath();
+                    this.ctx.arc(p.x, p.y, p.size, 0, Math.PI * 2);
+                    this.ctx.fill();
+                    this.ctx.restore();
+                    
+                    if(p.life <= 0) this.particles.splice(i, 1);
+                }
+                
+                // GORGEOUS ocean waves
+                let waveGrad = this.ctx.createRadialGradient(this.w/2, this.h*0.8, 0, this.w/2, this.h*0.8, 400);
+                waveGrad.addColorStop(0, `rgba(0,245,212,${this.oceanHealth/150})`);
+                waveGrad.addColorStop(1, `rgba(255,107,107,${(100-this.oceanHealth)/200})`);
+                this.ctx.fillStyle = waveGrad;
+                this.ctx.fillRect(0, this.h*0.65, this.w, this.h*0.35);
+                
+                requestAnimationFrame(() => this.animate());
+            }
+        }
+        
+        const game = new RippleCycle();
+        function update(id, value) {
+            document.getElementById(id).textContent = value;
+        }
+    </script>
+</body>
+</html>
+
+
+{% endblock %}

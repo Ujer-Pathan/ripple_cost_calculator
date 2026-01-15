@@ -22,4 +22,10 @@ urlpatterns = [
    
     path('graph/', views.ripple_graph, name='ripple_graph'),
     path('map/', views.india_map, name='india_map'),
+   
+    path('heatmap/', views.impact_heatmap, name='heatmap'),
+    path('ripple-sim/', views.ripple_simulator, name='ripple_simulator'),
+    path('reset-data/', views.reset_data, name='reset_data'),
+
+   
 ]

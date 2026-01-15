@@ -1,0 +1,98 @@
+{% extends "core/base.html" %}
+{% block content %}
+<style>
+.heatmap-hero { 
+    text-align:center; 
+    padding:2rem 1rem; 
+    background:linear-gradient(135deg,#8b5cf644,#7c3aed44); 
+    border-radius:16px; 
+    margin-bottom:1rem; 
+}
+#map { 
+    height: 500px; 
+    border-radius:16px; 
+    box-shadow:0 8px 24px rgba(0,0,0,0.1); 
+    margin:1rem 0;
+}
+.impact-stats { 
+    display:grid; 
+    grid-template-columns:repeat(auto-fit,minmax(200px,1fr)); 
+    gap:1rem; 
+    margin:1rem 0; 
+}
+.stat-card { 
+    background:white; 
+    padding:1.5rem; 
+    border-radius:16px; 
+    box-shadow:0 8px 24px rgba(0,0,0,0.08); 
+    text-align:center; 
+}
+</style>
+
+<div class="heatmap-hero">
+    <h1>🗺️ Your Impact Heatmap</h1>
+    <p>Red = pollution hotspots | Green = your positive actions</p>
+</div>
+
+<div id="map"></div>
+
+<div class="impact-stats">
+    <div class="stat-card">
+        <div style="font-size:2rem;color:#ef4444;font-weight:bold;">{{ pollution_data|length }}</div>
+        <div>Pollution hotspots</div>
+    </div>
+    <div class="stat-card">
+        <div style="font-size:2rem;color:#10b981;font-weight:bold;">{{ your_actions|length }}</div>
+        <div>Your actions</div>
+    </div>
+    <div class="stat-card">
+        <div style="font-size:2rem;color:#3b82f6;font-weight:bold;">{{ total_impact }}</div>
+        <div>Impact points</div>
+    </div>
+</div>
+
+<a href="{% url 'daily_choices' %}" class="btn-primary" style="display:block;text-align:center;margin:2rem 0;padding:12px 24px;background:linear-gradient(135deg,#8b5cf6,#7c3aed);max-width:300px;margin:auto;">
+    ➕ Add More Impact
+</a>
+
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<script>
+const map = L.map('map').setView([20.5937, 78.9629], 5);  // India center
+
+L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+    attribution: '© OpenStreetMap'
+}).addTo(map);
+
+// Pollution hotspots (red)
+const pollutionData = {{ pollution_data|safe }};
+const cityNames = {{ city_names|safe }};
+pollutionData.forEach((city, i) => {
+    const circle = L.circle([city[0], city[1]], {
+        color: '#ef4444',
+        fillColor: '#ef4444',
+        fillOpacity: 0.5,
+        radius: city[2] * 8000  // Pollution index → radius
+    }).addTo(map);
+    circle.bindPopup(`<b>${cityNames[i]}</b><br>Pollution: ${city[2]}`);
+});
+
+// Your green actions
+const yourActions = {{ your_actions|safe }};
+yourActions.forEach(action => {
+    const greenCircle = L.circleMarker([action.lat, action.lng], {
+        color: '#10b981',
+        fillColor: '#10b981',
+        fillOpacity: 0.8,
+        radius: action.impact * 10
+    }).addTo(map);
+    greenCircle.bindPopup(`✅ ${action.activity}<br>Impact: ${action.impact.toFixed(1)}`);
+});
+
+// Add click to show your potential impact
+map.on('click', function(e) {
+    L.marker(e.latlng, {icon: L.divIcon({className: 'your-impact', html: '✨'})}).addTo(map)
+        .bindPopup('Click here daily → Reduce red zone!');
+});
+</script>
+{% endblock %}
